@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prompt Tahlilchi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      color: #fff;
+      padding: 30px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: #94a3b8;
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 700px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      color: #a78bfa;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      transition: border 0.3s;
+    }
+
+    textarea:focus {
+      border-color: #a78bfa;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      background: linear-gradient(90deg, #7c3aed, #2563eb);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:hover { opacity: 0.88; }
+
+    .score-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 150px;
+      height: 150px;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 12; }
+    .ring-fill {
+      fill: none;
+      stroke-width: 12;
+      stroke-linecap: round;
+      stroke-dasharray: 408;
+      stroke-dashoffset: 408;
+      transition: stroke-dashoffset 1s ease, stroke 0.5s;
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-label span:first-child {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .ring-label span:last-child {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .criteria { width: 100%; }
+
+    .crit-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      transition: background 0.3s;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .crit-item.pass { background: rgba(52,211,153,0.12); }
+    .crit-item.fail { background: rgba(248,113,113,0.10); }
+
+    .crit-icon { font-size: 1.1rem; min-width: 22px; }
+
+    .crit-text { flex: 1; color: #cbd5e1; }
+    .crit-text strong { color: #e2e8f0; display: block; }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .badge.pass { background: #065f46; color: #6ee7b7; }
+    .badge.fail { background: #7f1d1d; color: #fca5a5; }
+
+    .verdict {
+      grid-column: 1 / -1;
+      border-radius: 14px;
+      padding: 18px 24px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-align: center;
+      display: none;
+    }
+
+    .verdict.show { display: block; }
+    .verdict.great  { background: rgba(52,211,153,0.15); border:1px solid #34d399; color:#6ee7b7; }
+    .verdict.ok     { background: rgba(251,191,36,0.15);  border:1px solid #fbbf24; color:#fde68a; }
+    .verdict.poor   { background: rgba(248,113,113,0.15); border:1px solid #f87171; color:#fca5a5; }
+
+    .tips {
+      grid-column: 1 / -1;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: none;
+    }
+
+    .tips.show { display: block; }
+    .tips h3 { color: #60a5fa; margin-bottom: 12px; font-size: 0.95rem; }
+    .tips ul { padding-left: 18px; color: #94a3b8; line-height: 1.9; font-size: 0.9rem; }
+    .tips ul li span { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧠 Prompt Tahlilchi</h1>
+  <p>Yozgan promptingiz professional prompt yozish strukturasiga qanchalik mos kelishini tekshiring</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>✏️ Promptingizni kiriting</h2>
+    <textarea id="promptInput" placeholder="Masalan: Sen tajribali Python dasturchisan. Menga ro'yxatni saralash funksiyasini yoz. Natija: kod va izoh. Misol keltir..."></textarea>
+    <button onclick="analyze()">⚡ Tahlil qilish</button>
+  </div>
+
+  <div class="card score-section">
+    <h2>📊 Ball</h2>
+    <div class="ring-wrap">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle class="ring-bg" cx="75" cy="75" r="65"/>
+        <circle class="ring-fill" id="ringFill" cx="75" cy="75" r="65"/>
+      </svg>
+      <div class="ring-label">
+        <span id="scoreNum">0</span>
+        <span>/ 100</span>
+      </div>
+    </div>
+    <div class="criteria" id="criteriaList"></div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <div class="tips" id="tips">
+    <h3>💡 Yaxshilash bo'yicha maslahatlar</h3>
+    <ul id="tipsList"></ul>
+  </div>
+
+</div>
+
+<script>
+  const criteria = [
+    {
+      id: "role",
+      label: "Rol berish",
+      desc: "AI ga kim ekanligini ayt (Sen ekspertsan...)",
+      weight: 15,
+      check: t => /\b(sen|siz|you are|act as|be a|expert|mutaxassis|dasturchisan|assistantsan|rolini o[']yna)\b/i.test(t)
+    },
+    {
+      id: "task",
+      label: "Aniq vazifa",
+      desc: "Nima qilish kerakligini aniq yoz",
+      weight: 20,
+      check: t => t.trim().split(/\s+/).length >= 10
+    },
+    {
+      id: "context",
+      label: "Kontekst / fon",
+      desc: "Vazifaning sababi yoki sharoitini tushuntir",
+      weight: 15,
+      check: t => /\b(chunki|because|sabab|context|holatda|vaziyat|maqsad|goal|purpose|men|my|bizning|our)\b/i.test(t)
+    },
+    {
+      id: "format",
+      label: "Chiqish formati",
+      desc: "Natija qanday ko'rinishda bo'lsin (kod, ro'yxat, jadval...)",
+      weight: 15,
+      check: t => /\b(format|natija|output|result|ko[']rinish|jadval|table|list|ro[']yxat|json|markdown|qadamlar|steps|kod|code)\b/i.test(t)
+    },
+    {
+      id: "example",
+      label: "Misol keltirish",
+      desc: "Kamida bitta misol yoki namuna ber",
+      weight: 15,
+      check: t => /\b(masalan|misol|example|namuna|e\.g\.|for instance|ko[']rsatma)\b/i.test(t)
+    },
+    {
+      id: "constraint",
+      label: "Cheklov / shartlar",
+      desc: "Nima qilmaslik kerak yoki chegaralarni ayt",
+      weight: 10,
+      check: t => /\b(faqat|only|don['t]|qilma|avoid|maximum|minimum|limit|chegarala|ko[']pi bilan|kamida|without|holda)\b/i.test(t)
+    },
+    {
+      id: "tone",
+      label: "Uslub / ton",
+      desc: "Qanday til uslubida javob bersin",
+      weight: 10,
+      check: t => /\b(rasmiy|norasmiy|formal|informal|oddiy|professional|do[']stona|friendly|qisqa|batafsil|detailed|simple|murakkab)\b/i.test(t)
+    }
+  ];
+
+  const tipsMap = {
+    role:       "Rol bering: <span>\"Sen tajribali marketolog sifatida...\"</span> deb boshlang",
+    task:       "Vazifani aniq va to'liq yozing — kamida 10 so'z ishlatilishi kerak",
+    context:    "Kontekst qo'shing: <span>\"Men startup asoschisiman va...\"</span> kabi",
+    format:     "Format ko'rsating: <span>\"Natija: markdown jadval ko'rinishida\"</span>",
+    example:    "Misol keltiring: <span>\"Masalan: Kirish: X → Chiqish: Y\"</span>",
+    constraint: "Cheklov qo'shing: <span>\"Faqat Python ishlat, boshqa kutubxona yo'q\"</span>",
+    tone:       "Uslub belgilang: <span>\"Oddiy va do'stona tilda tushuntir\"</span>"
+  };
+
+  function analyze() {
+    const text = document.getElementById("promptInput").value;
+    if (!text.trim()) { alert("Iltimos, prompt kiriting!"); return; }
+
+    let totalScore = 0;
+    const listEl = document.getElementById("criteriaList");
+    listEl.innerHTML = "";
+
+    const failedTips = [];
+
+    criteria.forEach(c => {
+      const passed = c.check(text);
+      if (passed) totalScore += c.weight;
+      else failedTips.push(c.id);
+
+      const item = document.createElement("div");
+      item.className = "crit-item " + (passed ? "pass" : "fail");
+      item.innerHTML = `
+        <span class="crit-icon">${passed ? "✅" : "❌"}</span>
+        <div class="crit-text">
+          <strong>${c.label}</strong>
+          ${c.desc}
+        </div>
+        <span class="badge ${passed ? "pass" : "fail"}">${c.weight}pt</span>
+      `;
+      listEl.appendChild(item);
+    });
+
+    const circ = 2 * Math.PI * 65;
+    const offset = circ - (totalScore / 100) * circ;
+    const ring = document.getElementById("ringFill");
+    ring.style.strokeDasharray = circ;
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = totalScore >= 70 ? "#34d399" : totalScore >= 40 ? "#fbbf24" : "#f87171";
+
+    let cur = 0;
+    const numEl = document.getElementById("scoreNum");
+    const step = Math.ceil(totalScore / 30);
+    const timer = setInterval(() => {
+      cur = Math.min(cur + step, totalScore);
+      numEl.textContent = cur;
+      if (cur >= totalScore) clearInterval(timer);
+    }, 30);
+
+    const verdict = document.getElementById("verdict");
+    verdict.className = "verdict show";
+    if (totalScore >= 75) {
+      verdict.className += " great";
+      verdict.textContent = "🎉 Ajoyib! Promptingiz professional darajada yozilgan.";
+    } else if (totalScore >= 45) {
+      verdict.className += " ok";
+      verdict.textContent = "⚠️ Yaxshi boshlanish! Bir necha element qo'shsangiz, prompt kuchliroq bo'ladi.";
+    } else {
+      verdict.className += " poor";
+      verdict.textContent = "❗ Prompt juda yengil. Quyidagi maslahatlar bilan yaxshilang.";
+    }
+
+    const tipsEl = document.getElementById("tips");
+    const tipsList = document.getElementById("tipsList");
+    tipsList.innerHTML = "";
+    if (failedTips.length) {
+      tipsEl.className = "tips show";
+      failedTips.forEach(id => {
+        const li = document.createElement("li");
+        li.innerHTML = tipsMap[id];
+        tipsList.appendChild(li);
+      });
+    } else {
+      tipsEl.className = "tips";
+    }
+  }
+</script>
+
+</body>
+</html>
